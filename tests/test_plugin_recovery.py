@@ -37,7 +37,7 @@ class PluginRecoveryTests(unittest.TestCase):
         self.project = self.root / 'project'
         (self.project / '.claude').mkdir(parents=True)
         self.config.mkdir(parents=True)
-        # A real user's default profile must not be the fallback write target.
+        # Give the CLI a separate home so recovery cannot write to a real user's profile.
         self.inactive = self.home / '.claude/settings.json'
         self.inactive.parent.mkdir()
         self.inactive.write_text('{"env":{"INACTIVE_PROFILE":"preserve"}}')
@@ -70,7 +70,6 @@ class PluginRecoveryTests(unittest.TestCase):
                                       'description': 'Unrelated recovery control'})
         (self.source / '.claude-plugin').mkdir()
         (self.source / '.claude-plugin/marketplace.json').write_text(json.dumps(marketplace))
-        # Deliberately do not inherit auth, provider keys, or a user's config.
         self.env = {
             'PATH': os.environ['PATH'], 'HOME': str(self.home),
             'CLAUDE_CONFIG_DIR': str(self.config), 'LANG': 'C.UTF-8',
@@ -107,8 +106,7 @@ class PluginRecoveryTests(unittest.TestCase):
         rows = json.loads(self.cli('plugin', 'list', '--json').stdout)
         for row in rows:
             self.assertFalse(row.get('errors'), row)
-        # projectEnabled/folderVersion describe live source/enablement, not
-        # the registry's installed version; don't confuse these during retry.
+        # Read live plugin enablement and source version separately from the installed registry version.
         return {(row['id'], row['scope']): {
             key: row.get(key) for key in ('id', 'scope', 'version', 'installPath', 'projectPath')
         } for row in rows}
@@ -152,7 +150,7 @@ class PluginRecoveryTests(unittest.TestCase):
 
     def stage_release(self):
         data = json.loads(self.manifest.read_text())
-        data['version'] = '99.0.0'  # A fixture version, not a published release.
+        data['version'] = '99.0.0'
         self.manifest.write_text(json.dumps(data))
         (self.manifest.parent.parent / 'recovery-marker.txt').write_text('complete fixture release')
 
@@ -201,7 +199,7 @@ class PluginRecoveryTests(unittest.TestCase):
                           'recovery-marker.txt').read_text(), 'complete fixture release')
         for key in initial.keys() - {(PLUGIN_ID, 'user')}:
             self.assertEqual(updated[key], initial[key])
-        self.update()  # Repeating recovery must preserve the successful state.
+        self.update()
         self.assertEqual(self.records(), updated)
         self.assertEqual(self.settings_state(), latest)
         self.assert_cached_hook_works(updated[(PLUGIN_ID, 'user')])
@@ -210,7 +208,7 @@ class PluginRecoveryTests(unittest.TestCase):
     def test_failed_uninstall_retry_then_out_of_order_update_and_reinstall(self):
         initial = self.records()
         settings = self.settings_state()
-        # File permissions alone don't stop the CLI's atomic replacement.
+        # A file mode alone cannot prevent Claude Code from atomically replacing its registry.
         with self.unwritable(self.settings['user'], self.config):
             self.uninstall(succeeds=False)
         self.assertEqual(self.records(), initial)
@@ -222,8 +220,6 @@ class PluginRecoveryTests(unittest.TestCase):
         self.assertEqual(self.records(), remaining)
         latest['user']['enabledPlugins'].pop(PLUGIN_ID)
         self.assertEqual(self.settings_state(), latest)
-        # Delayed operations against the removed scope must not fall back to
-        # project/local installations or recreate the removed user entry.
         self.uninstall(succeeds=False)
         self.update(succeeds=False)
         self.assertEqual(self.records(), remaining)

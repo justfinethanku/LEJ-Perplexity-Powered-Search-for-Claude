@@ -1,5 +1,4 @@
 #!/bin/bash
-# PostToolUse hook: ignore unrelated Bash calls before loading the renderer.
 set -eo pipefail
 INPUT=$(cat)
 COMMAND=$(printf '%s' "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)

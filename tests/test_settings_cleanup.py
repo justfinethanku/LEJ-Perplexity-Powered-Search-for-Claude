@@ -35,7 +35,6 @@ class SettingsCleanupTests(unittest.TestCase):
         if fault:
             binary = self.root / 'bin'
             binary.mkdir(exist_ok=True)
-            # Run faults after the temporary output is flushed, before publication.
             actions = {
                 'concurrent': "p.write_text(json.dumps({**json.loads(p.read_text()), 'permissions': {'allow': ['Read', 'Write']}}))",
                 'inplace': "p.write_text(json.dumps({**json.loads(p.read_text()), 'permissions': {'allow': ['Read', 'Write']}}))",
@@ -71,7 +70,6 @@ with patch.object(os, 'fsync', fault):
     if fault == 'collision' else 'code = sys.stdin.read()'))
             (binary / 'python3').write_text('#!/bin/sh\nexec ' + shutil.which('python3') + ' ' + str(runner) + '\n')
             (binary / 'python3').chmod(0o755)
-            # The baseline uses jq; reproduce equivalent publication-time races there.
             jq = shutil.which('jq')
             jq_actions = {
                 'concurrent': '''"$REAL_JQ" '.permissions.allow += ["Write"]' "$HOME/.claude/settings.json" > "$HOME/.claude/new.json"; mv "$HOME/.claude/new.json" "$HOME/.claude/settings.json"''',
@@ -237,8 +235,7 @@ with patch.object(os, 'fsync', fault):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(json.loads(self.settings.read_text()), latest)
                     self.assertEqual(stat.S_IMODE(self.settings.stat().st_mode), 0o600)
-                # SIGKILL output is private but stale: retry must neither use it
-                # as a backup nor delete an arbitrary pre-existing sibling.
+                # A killed writer may leave private output behind, but retry must preserve arbitrary pre-existing files.
                 self.assertEqual({path: path.read_bytes() for path in
                                   self.directory.glob('settings.json.*')}, leftovers)
                 for path in leftovers:
