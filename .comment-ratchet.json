@@ -1,0 +1,26 @@
+{
+  "plugins/lej-pp-search/scripts/block-websearch.sh": [
+    3,
+    3
+  ],
+  "plugins/lej-pp-search/scripts/research-receipt.py": [
+    1,
+    1
+  ],
+  "plugins/lej-pp-search/scripts/write-research.py": [
+    1,
+    1
+  ],
+  "tests/test_hook_lifecycle.py": [
+    1,
+    1
+  ],
+  "tests/test_plugin_recovery.py": [
+    3,
+    3
+  ],
+  "tests/test_settings_cleanup.py": [
+    1,
+    1
+  ]
+}

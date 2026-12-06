@@ -56,7 +56,6 @@ class ResearchReceiptTests(unittest.TestCase):
                 'usage': {'cost': {'total_cost': 0}},
             }
         stdout = json.dumps(response)
-        # Claude Code sends Bash output as an object; a bare string is also accepted.
         event = {'tool_name': 'Bash', 'tool_input': {'command': command},
                  'tool_response': stdout if as_string else
                  {'stdout': stdout, 'stderr': '', 'interrupted': False}}
@@ -117,7 +116,6 @@ class ResearchReceiptTests(unittest.TestCase):
                           'Pretty "question"')
 
     def test_literal_curl_data_options_are_supported(self):
-        # Clear the prior subcase even when its assertion failed.
         for option in ('-d', '--data', '--data-raw', '--data-binary', '--json', '--data='):
             with self.subTest(option=option):
                 for file in (self.project / '.perplexity-research').glob('*.md'):
@@ -167,7 +165,6 @@ class ResearchReceiptTests(unittest.TestCase):
         ]
         for i, source in enumerate(sources, 1):
             source['id'] = i
-        # Split across two search_results items, as multi-step efforts return them.
         markdown = self.save(self.curl('Many sources'), response={'output': [
             {'type': 'search_results', 'results': sources[:50]},
             {'type': 'fetch_url_results', 'contents': []},

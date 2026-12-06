@@ -61,11 +61,10 @@ def receipt(event):
     usage = response.get('usage') or {}
     cost = field(usage.get('cost') or {}, 'total_cost', 'unknown')
     now = datetime.now()
-    # Keep the existing portable ASCII filename alphabet and 50-character slug.
     slug = re.sub(r'[^a-z0-9-]', '', query.lower().replace(' ', '-'))[:50]
     prefix = now.strftime('%Y-%m-%d-%H-%M-%S-') + slug
 
-    # Keep each Agent API id literal so it matches the [n] / [web:n] markers.
+    # Preserve Agent API IDs verbatim so saved sources match [n] and [web:n] citations.
     citations = '\n'.join(
         f"- [{field(result, 'id', '?')}] <{result['url']}>"
         for result in sources if result.get('url')
@@ -76,7 +75,6 @@ def receipt(event):
         f"**Snippet:** {field(result, 'snippet', 'N/A')}"
         for result in sources
     )
-    # Match the section spacing of existing saved receipts.
     citations = citations + '\n' if citations else 'No citations available.'
     results = results + '\n\n' if results else 'No search results available.'
     markdown = (

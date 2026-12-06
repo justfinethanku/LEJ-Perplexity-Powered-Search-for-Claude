@@ -17,8 +17,7 @@ def save_research(prefix, content):
     except FileExistsError:
         pass
 
-    # O_NOFOLLOW rejects even an existing directory symlink. Keep this fd open:
-    # replacing the directory pathname afterwards cannot redirect the file open.
+    # Pin the directory with O_NOFOLLOW so a path swap cannot redirect the subsequent file open.
     directory_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         filename = f"{prefix}-{uuid.uuid4().hex}.md"

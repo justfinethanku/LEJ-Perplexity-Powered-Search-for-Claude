@@ -1,26 +1,14 @@
 #!/bin/bash
-# block-websearch.sh
-# Intercepts WebSearch calls and redirects Claude to use Perplexity via curl.
-# Disable by setting LEJ_AUTO_REDIRECT=false in the environment or in
-# ~/.claude/settings.json (env, then legacy environmentVariables).
-#
-# A key counts as configured when PERPLEXITY_API_KEY is nonempty in the
-# environment, or in settings under env or legacy environmentVariables.
-# The key value is never written to stdout or stderr. Redirect text is a
-# quoted heredoc so $API_KEY / $PERPLEXITY_API_KEY cannot expand here.
-# PreToolUse exit 2 feeds stderr back to Claude.
+# Claude Code PreToolUse exit 2 delivers stderr as instructions to Claude.
 
 SETTINGS_FILE="$HOME/.claude/settings.json"
 
-# Check if auto-redirect is disabled. Prefer the process environment
-# (subagents), then settings env, then legacy environmentVariables.
 AUTO_REDIRECT="${LEJ_AUTO_REDIRECT:-}"
 if [[ -z "$AUTO_REDIRECT" ]]; then
   AUTO_REDIRECT=$(jq -r '.env.LEJ_AUTO_REDIRECT // .environmentVariables.LEJ_AUTO_REDIRECT // "true"' "$SETTINGS_FILE" 2>/dev/null) || AUTO_REDIRECT="true"
 fi
 
 if [[ "$AUTO_REDIRECT" == "false" ]]; then
-  # Allow WebSearch to proceed normally
   cat << 'EOF'
 {
   "hookSpecificOutput": {
@@ -32,7 +20,7 @@ EOF
   exit 0
 fi
 
-# Presence only. jq prints "yes" or "no" so the secret never lands in a variable.
+# Test only key presence so jq never copies the secret into a shell variable.
 key_configured=no
 if [[ -n "${PERPLEXITY_API_KEY:-}" ]]; then
   key_configured=yes
@@ -41,7 +29,6 @@ else
 fi
 
 if [[ "$key_configured" != "yes" ]]; then
-  # No API key - block and ask user what they want to do
   cat << 'EOF' >&2
 ⚠️ Perplexity API key is not configured.
 
@@ -63,8 +50,7 @@ EOF
   exit 2
 fi
 
-# API key exists - block WebSearch and tell Claude to use curl.
-# Keep this heredoc quoted. An unquoted delimiter would expand the key into stderr.
+# Keep the heredoc quoted so the shell cannot expand the API key into stderr.
 cat << 'EOF' >&2
 WebSearch is blocked. Use Perplexity via curl instead.
 

@@ -23,8 +23,7 @@ class HookLifecycleTests(unittest.TestCase):
         self.project.mkdir()
         self.home = self.root / 'home'
         (self.home / '.claude').mkdir(parents=True)
-        # Copy the installed layout, including executable bits, rather than
-        # bypassing hooks.json by invoking a script with bash explicitly.
+        # Copy the installed layout and executable bits to exercise hook registration as shipped.
         self.plugin = self.root / 'plugin cache [audit]'
         shutil.copytree(PLUGIN, self.plugin)
         self.hooks = json.loads((self.plugin / 'hooks/hooks.json').read_text())['hooks']
@@ -47,7 +46,6 @@ class HookLifecycleTests(unittest.TestCase):
         env = os.environ.copy()
         env['HOME'] = str(self.home)
         env['CLAUDE_PLUGIN_ROOT'] = str(self.plugin)
-        # Never inherit a real credential into the hook under test.
         env.pop('PERPLEXITY_API_KEY', None)
         env.pop('LEJ_AUTO_REDIRECT', None)
         if extra_env:
@@ -77,7 +75,6 @@ class HookLifecycleTests(unittest.TestCase):
         return {
             'tool_name': 'Bash',
             'tool_input': {'command': '''curl https://api.perplexity.ai/v1/agent -d '{"effort":"fast","input":"lifecycle"}' '''},
-            # Claude Code delivers Bash output as an object with stdout.
             'tool_response': {'stdout': json.dumps({
                 'output': [
                     {'type': 'search_results', 'results': [

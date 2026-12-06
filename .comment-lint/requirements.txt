@@ -1,0 +1,2 @@
+tree-sitter==0.27.0
+tree-sitter-bash==0.25.1
