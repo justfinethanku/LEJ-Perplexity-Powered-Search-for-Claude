@@ -348,7 +348,7 @@ reported as skipped; the hook and settings-cleanup tests still run.
 
 ## Need Help?
 
-Run `/lej-pp-search:help` anytime for a quick reference of available commands and current configuration status.
+Run `/lej-pp-search:help` for a quick reference to available commands and effort levels.
 
 ## Uninstall
 
