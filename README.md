@@ -210,7 +210,7 @@ directory on the first recognized result; starting a session does not create it.
 The save hook rejects a `.perplexity-research` symlink and gives each result a unique filename, so repeated
 searches in the same second do not overwrite earlier results.
 
-The save hook writes to `.perplexity-research/` relative to its working directory when a Bash command contains `api.perplexity.ai` and its output is an Agent API response with answer text (`output_text`, or `output_text` parts of a `message` item in `output`). Sources come from every `search_results` item; each source keeps its `id`, which matches the `[n]` or `[web:n]` markers in the answer. It skips unrelated commands, errors, and other response shapes without creating a file. Print curl's raw JSON; piping it through `jq` in the same command hides the response from the hook.
+The save hook writes to `.perplexity-research/` relative to its working directory when a Bash command contains `api.perplexity.ai` and the response JSON has an `output` array and answer text. The answer can be a top-level `output_text` string or `output_text` parts of a `message` item in `output`. Sources come from every `search_results` item. Each source keeps its `id`, which matches the `[n]` or `[web:n]` markers in the answer. The hook skips unrelated commands, invalid JSON and responses without a recognized answer. It does not check `status` or `error`. Let curl print the full JSON. Extracting only the answer with `jq` in the same command removes the required `output` array.
 
 Each recognized response creates a timestamped Markdown file with:
 
@@ -250,7 +250,7 @@ The plugin might not be loaded. Check `~/.claude/settings.json` has `"lej-pp-sea
 If you see MCP-related errors, you may have an old version with incorrect configuration. Update to v1.0.4+ which removed the MCP server in favor of direct curl calls.
 
 **Searches not being saved:**
-First check the compatibility note: an object-shaped Bash response or Agent API response is silently skipped by this version. Check that the Markdown file exists. The hook also writes `Research saved to ...` to stderr, which successful hooks do not surface in the normal conversation; use [Claude Code hook debug logging](https://code.claude.com/docs/en/hooks#exit-code-0) to inspect it. An API answer alone does not confirm a save.
+Check that Bash `stdout` or the plain response string contains the [full JSON with an `output` array and answer text](#research-persistence). Check that the Markdown file exists. The hook also writes `Research saved to ...` to stderr, which successful hooks do not surface in the normal conversation. Use [Claude Code hook debug logging](https://code.claude.com/docs/en/hooks#exit-code-0) to inspect it. An API answer alone does not confirm a save.
 
 If the hook reports `Research not saved: unsafe or inaccessible research path.`, check that its working directory is writable and `.perplexity-research` is a real directory, not a symlink or regular file. Session start does not create the directory. Preserve any existing file or research before resolving a path conflict. For manual recovery of an answer, use the [private writer procedure](plugins/lej-pp-search/skills/lej-pp-search/SKILL.md#persisting-research-results) instead of rerunning a paid search.
 
