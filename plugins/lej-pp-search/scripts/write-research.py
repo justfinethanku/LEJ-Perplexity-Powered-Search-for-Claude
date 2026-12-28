@@ -17,12 +17,13 @@ def save_research(prefix, content):
     except FileExistsError:
         pass
 
-    # Pin the directory with O_NOFOLLOW so a path swap cannot redirect the subsequent file open.
+    # Pin both paths to one directory. Linking the closed file publishes it without replacing another note.
     directory_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         filename = f"{prefix}-{uuid.uuid4().hex}.md"
+        staging = f".{filename}.tmp"
         file_fd = os.open(
-            filename,
+            staging,
             os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
             0o600,
             dir_fd=directory_fd,
@@ -30,9 +31,13 @@ def save_research(prefix, content):
         try:
             with os.fdopen(file_fd, "w", encoding="utf-8") as output:
                 output.write(content)
-        except BaseException:
-            os.unlink(filename, dir_fd=directory_fd)
-            raise
+            os.link(
+                staging, filename,
+                src_dir_fd=directory_fd, dst_dir_fd=directory_fd,
+                follow_symlinks=False,
+            )
+        finally:
+            os.unlink(staging, dir_fd=directory_fd)
     finally:
         os.close(directory_fd)
     return f"{directory}/{filename}"

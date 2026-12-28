@@ -204,8 +204,11 @@ The combination is especially powerful for:
 
 ## Research Persistence
 
-Automatic saving requires Bash, `jq`, and Python 3 on macOS or Linux. New research
-files are readable and writable only by your user. The writer creates the research
+Automatic saving requires Bash, `jq`, Python 3 on macOS or Linux, and a project
+filesystem that supports hard links. The writer closes a private temporary file
+before linking it to the final `.md` name. Readers scanning for Markdown see only
+complete notes. A forced stop can leave a hidden `.tmp` file. New research files
+are readable and writable only by your user. The writer creates the research
 directory on the first recognized result; starting a session does not create it.
 The save hook rejects a `.perplexity-research` symlink and gives each result a unique filename, so repeated
 searches in the same second do not overwrite earlier results.
@@ -252,7 +255,7 @@ If you see MCP-related errors, you may have an old version with incorrect config
 **Searches not being saved:**
 Check that Bash `stdout` or the plain response string contains the [full JSON with an `output` array and answer text](#research-persistence). Check that the Markdown file exists. The hook also writes `Research saved to ...` to stderr, which successful hooks do not surface in the normal conversation. Use [Claude Code hook debug logging](https://code.claude.com/docs/en/hooks#exit-code-0) to inspect it. An API answer alone does not confirm a save.
 
-If the hook reports `Research not saved: unsafe or inaccessible research path.`, check that its working directory is writable and `.perplexity-research` is a real directory, not a symlink or regular file. Session start does not create the directory. Preserve any existing file or research before resolving a path conflict. For manual recovery of an answer, use the [private writer procedure](plugins/lej-pp-search/skills/lej-pp-search/SKILL.md#persisting-research-results) instead of rerunning a paid search.
+If the hook reports `Research not saved: unsafe or inaccessible research path.`, check that its working directory is writable and `.perplexity-research` is a real directory, not a symlink or regular file. Check that the filesystem supports hard links. Session start does not create the directory. Preserve any existing file or research before resolving a path conflict. For manual recovery of an answer, use the [private writer procedure](plugins/lej-pp-search/skills/lej-pp-search/SKILL.md#persisting-research-results) instead of rerunning a paid search.
 
 **Installed code has not changed after a fix merged:**
 Refresh the marketplace, update the installed plugin, and start a new session:
