@@ -48,6 +48,38 @@ class InterruptedSaveTests(unittest.TestCase):
         self.assertEqual(read_notes(), {previous: 'Earlier note', current: 'New complete note'})
         self.assertCountEqual(previous.parent.iterdir(), [previous, current])
 
+    def test_overlapping_saves_return_their_own_complete_notes_for_one_title(self):
+        directory = Path('.perplexity-research')
+        slow = '# Paper boats\n\nAmber sail ⛵\n'
+        fast = '# Paper boats\n\nIndigo sail π\n'
+        fast_path = None
+        fdopen = os.fdopen
+
+        def read_notes():
+            return {p: p.read_text(encoding='utf-8') for p in directory.glob('*.md')}
+
+        @contextmanager
+        def paused_output(*args, **kwargs):
+            with fdopen(*args, **kwargs) as stream:
+                def write(text):
+                    nonlocal fast_path
+                    if text != slow:
+                        return stream.write(text)
+                    count = stream.write(text[:6])
+                    stream.flush()
+                    fast_path = Path(worker.submit(self.save, 'paper-boats', fast).result(timeout=5))
+                    self.assertEqual(read_notes(), {fast_path: fast})
+                    return count + stream.write(text[count:])
+
+                yield Mock(write=write)
+
+        with ThreadPoolExecutor(max_workers=1) as worker, patch.object(os, 'fdopen', paused_output):
+            slow_path = Path(self.save('paper-boats', slow))
+
+        self.assertNotEqual(slow_path, fast_path)
+        self.assertEqual(read_notes(), {fast_path: fast, slow_path: slow})
+        self.assertCountEqual(directory.iterdir(), [fast_path, slow_path])
+
     def test_name_collision_preserves_existing_note(self):
         fixed = UUID(int=1)
         with patch('uuid.uuid4', return_value=fixed):
